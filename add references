@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<title>Add Reference</title>
+
+<style>
+
+body {
+    font-family: Arial, sans-serif;
+    max-width: 1000px;
+    margin: 40px auto;
+    padding: 20px;
+}
+
+input {
+    width: 200px;
+    padding: 6px;
+    margin-bottom: 10px;
+}
+
+button {
+    padding: 8px 15px;
+}
+
+textarea {
+    width: 100%;
+    height: 250px;
+    margin-top: 15px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>Add Reference by PubMed ID</h1>
+
+<p>
+Chapter number:
+</p>
+
+<input id="chapter">
+
+<p>
+PubMed ID:
+</p>
+
+<input id="pmid">
+
+<br><br>
+
+<button onclick="generateReference()">
+Generate HTML
+</button>
+
+<h2>HTML to copy into References page</h2>
+
+<textarea id="output"></textarea>
+
+<script>
+
+async function generateReference() {
+
+    const pmid =
+        document.getElementById("pmid").value;
+
+    if (!pmid) {
+        alert("Please enter a PMID.");
+        return;
+    }
+
+    const url =
+        `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${pmid}&retmode=json`;
+
+    try {
+
+        const response =
+            await fetch(url);
+
+        const data =
+            await response.json();
+
+        const article =
+            data.result[pmid];
+
+        const authors =
+            article.authors
+                .map(a => a.name)
+                .join(", ");
+
+        const citation =
+
+`<li>
+${authors} (${article.pubdate}). ${article.title}.
+<em>${article.fulljournalname}</em>.
+<a href="https://pubmed.ncbi.nlm.nih.gov/${pmid}/"
+target="_blank">PMID ${pmid}</a>
+</li>`;
+
+        document.getElementById("output").value =
+            citation;
+
+    }
+
+    catch(error) {
+
+        document.getElementById("output").value =
+            "Error retrieving citation.";
+
+    }
+}
+
+</script>
+
+</body>
+
+</html>
