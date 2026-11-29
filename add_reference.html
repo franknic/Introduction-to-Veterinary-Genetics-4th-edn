@@ -64,41 +64,125 @@ Generate HTML
 
 async function generateReference() {
 
-    const pmid =
-        document.getElementById("pmid").value;
+const pmid =
+        document.getElementById("pmid").value.trim();
 
     if (!pmid) {
         alert("Please enter a PMID.");
         return;
     }
 
-    const url =
-        `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${pmid}&retmode=json`;
-
     try {
 
-        const response =
-            await fetch(url);
+        const url =
+            `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${pmid}&retmode=xml`;
 
-        const data =
-            await response.json();
+        const response = await fetch(url);
+        const xmlText = await response.text();
+
+        const parser = new DOMParser();
+        const xml = parser.parseFromString(xmlText, "text/xml");
 
         const article =
-            data.result[pmid];
+            xml.querySelector("PubmedArticle");
 
-        const authors =
-            article.authors
-                .map(a => a.name)
-                .join(", ");
+        const authorNodes =
+            article.querySelectorAll("Author");
 
-        const citation =
+        let authors = [];
 
-`<li>
-${authors} (${article.pubdate}). ${article.title}.
-<em>${article.fulljournalname}</em>.
-<a href="https://pubmed.ncbi.nlm.nih.gov/${pmid}/"
-target="_blank">PMID ${pmid}</a>
-</li>`;
+        authorNodes.forEach(author => {
+
+            const surname =
+                author.querySelector("LastName")?.textContent;
+
+            const initials =
+                author.querySelector("Initials")?.textContent;
+
+            if (surname && initials) {
+                authors.push(`${surname} ${initials}`);
+            }
+
+        });
+
+        if (authors.length > 3) {
+
+            authors =
+                authors.slice(0, 3);
+
+            authors.push("et al.");
+        }
+
+        const authorString =
+            authors.join(", ");
+
+        const title =
+            article.querySelector("ArticleTitle")
+                   ?.textContent || "";
+
+        const journal =
+            article.querySelector("Journal Title")
+                   ?.textContent || "";
+
+        const year =
+            article.querySelector("PubDate Year")
+                   ?.textContent ||
+            article.querySelector("ArticleDate Year")
+                   ?.textContent ||
+            "";
+
+        const volume =
+            article.querySelector("JournalIssue Volume")
+                   ?.textContent || "";
+
+        const issue =
+            article.querySelector("JournalIssue Issue")
+                   ?.textContent || "";
+
+        const pages =
+            article.querySelector("Pagination MedlinePgn")
+                   ?.textContent || "";
+
+        let doi = "";
+
+        article.querySelectorAll("ArticleId")
+            .forEach(id => {
+
+                if (id.getAttribute("IdType") === "doi") {
+                    doi = id.textContent;
+                }
+
+            });
+
+        let citation =
+            `<li>\n` +
+            `${authorString} (${year}). ` +
+            `${title}. ` +
+            `<em>${journal}</em>`;
+
+        if (volume) {
+            citation += ` <strong>${volume}</strong>`;
+        }
+
+        if (issue) {
+            citation += `(${issue})`;
+        }
+
+        if (pages) {
+            citation += `:${pages}`;
+        }
+
+        citation += `.`;
+
+        if (doi) {
+
+            citation +=
+                ` DOI: <a href="https://doi.org/${doi}" ` +
+                `target="_blank">${doi}</a>`;
+        }
+
+        citation +=
+            `</li>`;
 
         document.getElementById("output").value =
             citation;
@@ -108,8 +192,7 @@ target="_blank">PMID ${pmid}</a>
     catch(error) {
 
         document.getElementById("output").value =
-            "Error retrieving citation.";
-
+            "Error retrieving citation: " + error;
     }
 }
 
