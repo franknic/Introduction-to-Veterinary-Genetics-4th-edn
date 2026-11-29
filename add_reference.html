@@ -157,7 +157,7 @@ const pmid =
             });
 
         let citation =
-`${authorString} (${year}). ${cleanTitle}. ${journal}`;
+    `${authorString} (${year}). ${cleanTitle}. ${journal}`;
 
 if (volume) {
     citation += ` ${volume}`;
@@ -172,10 +172,6 @@ citation += '.';
 if (doi) {
     citation += ` DOI: ${doi}`;
 }
-
-document.getElementById("output").value =
-    citation;
-    }
 
     catch(error) {
 
