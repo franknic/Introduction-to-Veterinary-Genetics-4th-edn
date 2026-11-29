@@ -157,34 +157,30 @@ const pmid =
             });
 
         let citation =
-            `<li>\n` +
-            `${authorString} (${year}). ` +
-            `${cleanTitle}. ` +
-            `<em>${journal}</em>`;
+`<li>
+${authorString} (${year}). ${cleanTitle}.
+<em>${journal}</em>`;
 
-        if (volume) {
-            citation += ` <strong>${volume}</strong>`;
-        }
+if (volume) {
+    citation += ` ${volume}`;
+}
 
-        if (pages) {
-            citation += `:${pages}`;
-        }
+if (pages) {
+    citation += `, ${pages}`;
+}
 
-        citation += `.`;
+citation += '.';
 
-        if (doi) {
+if (doi) {
+    citation +=
+        ` DOI: <a href="https://doi.org/${doi}" target="_blank">${doi}</a>`;
+}
 
-            citation +=
-                ` DOI: <a href="https://doi.org/${doi}" ` +
-                `target="_blank">${doi}</a>`;
-        }
+citation += `
+</li>`;
 
-        citation +=
-            `</li>`;
-
-        document.getElementById("output").value =
-            citation;
-
+document.getElementById("output").value =
+    citation;
     }
 
     catch(error) {
